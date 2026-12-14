@@ -36,12 +36,24 @@ npx wrangler d1 execute hk-ops-db --remote --file=worker/schema.sql
 
 Jika D1 sudah pernah dibuat sebelum matriks akses ditambahkan, jalankan kembali perintah schema tersebut agar tabel `role_permissions` dan nilai default role terpasang.
 
-File Worker mengharapkan binding D1 `DB`, bucket R2 `PHOTOS`, dan secret `SESSION_SECRET`, `PIN_PEPPER`, serta `BOOTSTRAP_SECRET`. Buat nilai acak terpisah (minimal 32 byte) untuk setiap secret; jangan commit nilainya.
+File Worker mengharapkan binding D1 `DB` dan secret `SESSION_SECRET`, `PIN_PEPPER`, serta `BOOTSTRAP_SECRET`. Binding bucket R2 `PHOTOS` bersifat opsional untuk deployment awal; tanpa R2, fitur inti tetap aktif tetapi upload/lihat foto laporan memberi respons bahwa penyimpanan foto belum diaktifkan. Buat nilai acak terpisah (minimal 32 byte) untuk setiap secret; jangan commit nilainya.
 
 ```sh
 npx wrangler secret put SESSION_SECRET
 npx wrangler secret put PIN_PEPPER
 npx wrangler secret put BOOTSTRAP_SECRET
+```
+
+Setelah R2 diaktifkan, buat bucket lalu tambahkan binding berikut ke `wrangler.toml` agar fitur foto laporan aktif kembali:
+
+```sh
+npx wrangler r2 bucket create hk-ops-photos
+```
+
+```toml
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "hk-ops-photos"
 ```
 
 Atur `PAGES_ORIGIN` di `wrangler.toml` ke origin Pages yang persis, misalnya `https://hk-ops.pages.dev`, lalu deploy Worker:
