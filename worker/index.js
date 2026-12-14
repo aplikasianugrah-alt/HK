@@ -120,6 +120,7 @@ function jakartaDate(date = new Date()) {
 }
 
 function validRole(role) { return ['owner', 'admin', 'petugas'].includes(role) }
+function validCredential(value) { return typeof value === 'string' && value.length >= 5 && value.length <= 128 && !/[\u0000-\u001f\u007f]/.test(value) }
 function validArea(area) { return ['mini_plaza', 'rumah_dinas'].includes(area) }
 function validPriority(priority) { return ['mendesak', 'utama', 'hari_ini', 'info_umum'].includes(priority) }
 function validTarget(target) { return ['semua', 'mini_plaza', 'rumah_dinas', 'grup_a', 'grup_b'].includes(target) }
@@ -151,14 +152,14 @@ function splitStatements(statements, size = 50) {
 async function login(request, env) {
   const body = await requestJson(request)
   const username = String(body.username || '').trim().toLowerCase()
-  const pin = String(body.pin || '')
-  if (!username || !/^\d{6,12}$/.test(pin)) throw new HttpError(400, 'Nama pengguna dan PIN 6–12 digit wajib diisi')
+  const password = String(body.password ?? body.pin ?? '')
+  if (!username || !validCredential(password)) throw new HttpError(400, 'Nama pengguna dan password minimal 5 karakter wajib diisi')
   const now = nowSeconds()
   const attempt = await env.DB.prepare('SELECT attempts, window_started_at, locked_until FROM auth_attempts WHERE identity = ?').bind(username).first()
   if (attempt?.locked_until > now) throw new HttpError(429, 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.')
   const account = await env.DB.prepare('SELECT * FROM accounts WHERE username = ? AND active = 1').bind(username).first()
   const salt = account?.pin_salt || 'invalid-account-salt'
-  const candidate = await digest(`${salt}:${pin}:${env.PIN_PEPPER}`)
+  const candidate = await digest(`${salt}:${password}:${env.PIN_PEPPER}`)
   if (!account || !constantTimeEqual(candidate, account.pin_hash)) {
     const windowStarted = attempt && now - attempt.window_started_at < 900 ? attempt.window_started_at : now
     const attempts = attempt && now - attempt.window_started_at < 900 ? attempt.attempts + 1 : 1
@@ -166,7 +167,7 @@ async function login(request, env) {
     await env.DB.prepare(`INSERT INTO auth_attempts (identity, attempts, window_started_at, locked_until) VALUES (?, ?, ?, ?)
       ON CONFLICT(identity) DO UPDATE SET attempts = excluded.attempts, window_started_at = excluded.window_started_at, locked_until = excluded.locked_until`)
       .bind(username, attempts, windowStarted, lockedUntil).run()
-    throw new HttpError(401, 'Nama pengguna atau PIN tidak sesuai')
+    throw new HttpError(401, 'Nama pengguna atau password tidak sesuai')
   }
   await env.DB.prepare('DELETE FROM auth_attempts WHERE identity = ?').bind(username).run()
   const token = await sessionToken({ sub: account.id, role: account.role, exp: now + 43_200 }, env.SESSION_SECRET)
@@ -182,12 +183,12 @@ async function bootstrapOwner(request, env) {
   const body = await requestJson(request)
   const name = String(body.name || '').trim()
   const username = String(body.username || '').trim().toLowerCase()
-  const pin = String(body.pin || '')
-  if (name.length < 2 || !/^[a-z0-9._-]{3,32}$/.test(username) || !/^\d{6,12}$/.test(pin)) {
-    throw new HttpError(400, 'Nama, username (3–32 karakter), dan PIN 6–12 digit wajib valid')
+  const password = String(body.password ?? body.pin ?? '')
+  if (name.length < 2 || !/^[a-z0-9._-]{3,32}$/.test(username) || !validCredential(password)) {
+    throw new HttpError(400, 'Nama, username (3–32 karakter), dan password minimal 5 karakter wajib valid')
   }
   const salt = b64url(crypto.getRandomValues(new Uint8Array(16)))
-  const pinHash = await digest(`${salt}:${pin}:${env.PIN_PEPPER}`)
+  const pinHash = await digest(`${salt}:${password}:${env.PIN_PEPPER}`)
   const id = uuid()
   const now = nowSeconds()
   await env.DB.prepare(`INSERT INTO accounts (id, name, username, role, pin_salt, pin_hash, active, created_at, updated_at)
@@ -201,15 +202,15 @@ async function activate(request, env) {
   const code = String(body.code || '').trim()
   const name = String(body.name || '').trim()
   const username = String(body.username || '').trim().toLowerCase()
-  const pin = String(body.pin || '')
-  if (!code || name.length < 2 || !/^[a-z0-9._-]{3,32}$/.test(username) || !/^\d{6,12}$/.test(pin)) {
-    throw new HttpError(400, 'Kode, nama, username (3–32 karakter), dan PIN 6–12 digit wajib valid')
+  const password = String(body.password ?? body.pin ?? '')
+  if (!code || name.length < 2 || !/^[a-z0-9._-]{3,32}$/.test(username) || !validCredential(password)) {
+    throw new HttpError(400, 'Kode, nama, username (3–32 karakter), dan password minimal 5 karakter wajib valid')
   }
   const codeHash = await digest(code)
   const activation = await env.DB.prepare('SELECT id, role FROM activation_codes WHERE code_hash = ? AND used_at IS NULL AND expires_at > ?').bind(codeHash, nowSeconds()).first()
   if (!activation) throw new HttpError(400, 'Kode aktivasi tidak valid atau sudah kedaluwarsa')
   const salt = b64url(crypto.getRandomValues(new Uint8Array(16)))
-  const pinHash = await digest(`${salt}:${pin}:${env.PIN_PEPPER}`)
+  const pinHash = await digest(`${salt}:${password}:${env.PIN_PEPPER}`)
   const accountId = uuid()
   const now = nowSeconds()
   const results = await env.DB.batch([
@@ -616,16 +617,16 @@ async function updateAccount(request, env, user, accountId) {
   const role = body.role === undefined ? account.role : body.role
   const active = body.active === undefined ? account.active : body.active === false ? 0 : 1
   const keepOwnerRole = account.role === 'owner' && account.id === user.id && role === 'owner'
-  const pin = body.pin === undefined || body.pin === '' ? null : String(body.pin)
-  if (name.length < 2 || name.length > 100 || !/^[a-z0-9._-]{3,32}$/.test(username) || !validRole(role) || (role === 'owner' && !keepOwnerRole) || (pin !== null && !/^\d{6,12}$/.test(pin))) {
+  const password = body.password === undefined && body.pin === undefined || body.password === '' && body.pin === '' ? null : String(body.password ?? body.pin)
+  if (name.length < 2 || name.length > 100 || !/^[a-z0-9._-]{3,32}$/.test(username) || !validRole(role) || (role === 'owner' && !keepOwnerRole) || (password !== null && !validCredential(password))) {
     throw new HttpError(400, 'Nama, username, atau role akun tidak valid')
   }
   if (user.role !== 'owner' && role !== account.role) throw new HttpError(403, 'Hanya Owner yang dapat mengubah role akun')
   if (account.id === user.id && !active) throw new HttpError(400, 'Anda tidak dapat menonaktifkan akun sendiri')
   try {
-    if (pin !== null) {
+    if (password !== null) {
       const pinSalt = b64url(crypto.getRandomValues(new Uint8Array(16)))
-      const pinHash = await digest(`${pinSalt}:${pin}:${env.PIN_PEPPER}`)
+      const pinHash = await digest(`${pinSalt}:${password}:${env.PIN_PEPPER}`)
       await env.DB.prepare('UPDATE accounts SET name = ?, username = ?, role = ?, active = ?, pin_salt = ?, pin_hash = ?, updated_at = ? WHERE id = ?')
         .bind(name, username, role, active, pinSalt, pinHash, nowSeconds(), accountId).run()
     } else {

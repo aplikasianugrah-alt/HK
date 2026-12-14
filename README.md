@@ -66,11 +66,11 @@ Endpoint `POST /api/auth/bootstrap` hanya menerima `X-Bootstrap-Secret` dan otom
 
 ```powershell
 $headers = @{ 'X-Bootstrap-Secret' = $env:HK_BOOTSTRAP_SECRET }
-$body = @{ name = 'Owner HK'; username = 'owner'; pin = 'GANTI_DENGAN_PIN_6_DIGIT' } | ConvertTo-Json
+$body = @{ name = 'Owner HK'; username = 'owner'; password = 'GANTI_PASSWORD_MINIMAL_5_KARAKTER' } | ConvertTo-Json
 Invoke-RestMethod -Method Post -Uri 'https://hk-ops-api.YOUR_SUBDOMAIN.workers.dev/api/auth/bootstrap' -Headers $headers -ContentType 'application/json' -Body $body
 ```
 
-Buat akun berikutnya setelah login Owner/Admin melalui `POST /api/accounts/activation-codes` dengan role `admin` atau `petugas`. Kode aktivasi tampil satu kali dan kedaluwarsa dalam 24 jam. Pengguna mengaktifkan akun di `POST /api/auth/activate`, kemudian login memakai username dan PIN.
+Buat akun berikutnya setelah login Owner/Admin melalui `POST /api/accounts/activation-codes` dengan role `admin` atau `petugas`. Kode aktivasi tampil satu kali dan kedaluwarsa dalam 24 jam. Pengguna mengaktifkan akun di `POST /api/auth/activate`, kemudian login memakai username dan password fleksibel minimal 5 karakter.
 
 ## Deploy Pages
 
@@ -83,7 +83,7 @@ Buat akun berikutnya setelah login Owner/Admin melalui `POST /api/accounts/activ
 
 ## Alur fitur
 
-- **Role & autentikasi:** Owner, Admin, dan Petugas; PIN memakai SHA-256 dengan salt acak per akun dan pepper Worker. Token sesi ditandatangani HMAC-SHA-256, berlaku 12 jam. Login dibatasi setelah 8 kegagalan per jendela 15 menit.
+- **Role & autentikasi:** Owner, Admin, dan Petugas; password memakai SHA-256 dengan salt acak per akun dan pepper Worker. Token sesi ditandatangani HMAC-SHA-256, berlaku 12 jam. Login dibatasi setelah 8 kegagalan per jendela 15 menit.
 - **Akun & hak akses:** Owner mengelola checkbox izin per role melalui `GET /api/settings/permissions` dan `PUT /api/settings/permissions/admin|petugas`. Worker memeriksa izin tersebut di setiap endpoint. Daftar akun memakai `GET /api/accounts?limit=50&before=...`; perubahan data/status melalui `PATCH /api/accounts/:id`. Kode aktivasi hanya ditampilkan sekali.
 - **Pengumuman:** `GET/POST /api/announcements`, `PUT/PATCH/DELETE /api/announcements/:id`; pembuatan/perubahan hanya Owner/Admin. Prioritas: `mendesak`, `utama`, `hari_ini`, `info_umum`; target: `semua`, `mini_plaza`, `rumah_dinas`, `grup_a`, `grup_b`.
 - **Jadwal:** `GET/POST /api/schedules`. Simpan tanggal, jam shift, dan assignments berisi `accountId`, `group` (`A`/`B`), serta `area` (`mini_plaza`/`rumah_dinas`). Istirahat dikunci Grup A pukul 12.00 dan Grup B pukul 13.00. Tugas aktif dibagi round-robin per area.
@@ -95,4 +95,4 @@ Buat akun berikutnya setelah login Owner/Admin melalui `POST /api/accounts/activ
 
 ## Catatan keamanan
 
-PIN pendek tidak ideal sebagai kredensial jangka panjang. Gunakan PIN acak 8–12 digit, rotasi `PIN_PEPPER` dengan prosedur migrasi, wajibkan HTTPS, dan lindungi `BOOTSTRAP_SECRET`. Rate-limit login ini berlaku per username di D1; tambahkan Cloudflare rate limiting/WAF per IP sebelum membuka layanan ke publik. Foto yang dihapus dari catatan D1 perlu dihapus dari R2 secara terpisah.
+Password pendek seperti `admin` tidak ideal sebagai kredensial jangka panjang. Gunakan password yang lebih panjang dan unik, rotasi `PIN_PEPPER` dengan prosedur migrasi, wajibkan HTTPS, dan lindungi `BOOTSTRAP_SECRET`. Rate-limit login ini berlaku per username di D1; tambahkan Cloudflare rate limiting/WAF per IP sebelum membuka layanan ke publik. Foto yang dihapus dari catatan D1 perlu dihapus dari R2 secara terpisah.
