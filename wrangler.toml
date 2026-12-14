@@ -14,6 +14,4 @@ binding = "DB"
 database_name = "hk-ops-db"
 database_id = "e235f40c-0725-405d-a3c8-b6492ea53e83"
 
-[[r2_buckets]]
-binding = "PHOTOS"
-bucket_name = "hk-ops-photos"
+# R2 binding will be added after Cloudflare R2 is activated.

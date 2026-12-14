@@ -531,6 +531,7 @@ async function saveAreaCheck(request, env, user) {
 }
 
 async function uploadReport(request, env, user) {
+  if (!env.PHOTOS) throw new HttpError(503, 'Penyimpanan foto belum diaktifkan. Hubungkan Cloudflare R2 terlebih dahulu.')
   const form = await request.formData()
   const photo = form.get('photo')
   const taskId = String(form.get('taskId') || '')
@@ -582,6 +583,7 @@ async function listReports(url, env, user) {
 }
 
 async function readReportPhoto(env, user, reportId) {
+  if (!env.PHOTOS) throw new HttpError(503, 'Penyimpanan foto belum diaktifkan. Hubungkan Cloudflare R2 terlebih dahulu.')
   const report = await env.DB.prepare('SELECT account_id, object_key FROM reports WHERE id = ?').bind(reportId).first()
   if (!report) throw new HttpError(404, 'Foto laporan tidak ditemukan')
   if (user.role === 'petugas' && report.account_id !== user.id) throw new HttpError(403, 'Anda tidak dapat melihat laporan ini')
