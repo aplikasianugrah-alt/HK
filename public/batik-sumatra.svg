@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 180 180">
+  <rect width="180" height="180" fill="#087d99"/>
+  <defs>
+    <pattern id="songket" width="90" height="90" patternUnits="userSpaceOnUse">
+      <g transform="translate(45 45)" fill="none" stroke="#e1bd68" stroke-width="1.5" opacity=".88">
+        <ellipse rx="7" ry="20" transform="rotate(0) translate(0 -14)"/>
+        <ellipse rx="7" ry="20" transform="rotate(45) translate(0 -14)"/>
+        <ellipse rx="7" ry="20" transform="rotate(90) translate(0 -14)"/>
+        <ellipse rx="7" ry="20" transform="rotate(135) translate(0 -14)"/>
+        <circle r="8"/>
+        <circle r="3" fill="#e1bd68"/>
+        <path d="M0-31 4-25 0-19-4-25Z M31 0 25 4 19 0 25-4Z M0 31-4 25 0 19 4 25Z M-31 0-25-4-19 0-25 4Z"/>
+        <path d="M-36-36h9v9h-9zM27-36h9v9h-9zM-36 27h9v9h-9zM27 27h9v9h-9z"/>
+        <path d="M-44-44h5v5h-5zM39-44h5v5h-5zM-44 39h5v5h-5zM39 39h5v5h-5z" fill="#e1bd68"/>
+      </g>
+      <path d="M45 0 51 9 45 18 39 9ZM0 45 9 39 18 45 9 51ZM90 45 81 39 72 45 81 51ZM45 90 51 81 45 72 39 81Z" fill="none" stroke="#e1bd68" stroke-width="1" opacity=".7"/>
+    </pattern>
+  </defs>
+  <rect width="180" height="180" fill="url(#songket)"/>
+</svg>

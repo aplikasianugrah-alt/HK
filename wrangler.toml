@@ -1,0 +1,19 @@
+name = "hk-ops-api"
+main = "worker/index.js"
+compatibility_date = "2026-12-07"
+workers_dev = true
+
+[observability]
+enabled = true
+
+[vars]
+PAGES_ORIGIN = "https://your-hk-ops.pages.dev"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hk-ops-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "hk-ops-photos"
