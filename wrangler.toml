@@ -7,12 +7,12 @@ workers_dev = true
 enabled = true
 
 [vars]
-PAGES_ORIGIN = "https://your-hk-ops.pages.dev"
+PAGES_ORIGIN = "https://hk-ops.pages.dev"
 
 [[d1_databases]]
 binding = "DB"
 database_name = "hk-ops-db"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "e235f40c-0725-405d-a3c8-b6492ea53e83"
 
 [[r2_buckets]]
 binding = "PHOTOS"
